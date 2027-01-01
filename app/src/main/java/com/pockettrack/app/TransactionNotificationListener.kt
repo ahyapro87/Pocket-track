@@ -22,7 +22,16 @@ class TransactionNotificationListener : NotificationListenerService() {
         if (text.isBlank()) return
 
         val lower = text.lowercase()
-        // A currency marker is mandatory: ordinary promo numbers (10RB, 20RB, 1.1, etc.) are ignored.
+        // Explicitly discard promotional/marketing notifications, even if they contain a price.
+        val promoMarkers = listOf(
+            "promo", "diskon", "discount", "cashback hingga", "gratis",
+            "voucher", "kupon", "flash sale", "limited offer", "harga spesial",
+            "serba", "termurah", "buruan", "yuk,", "cobain", "rb", "ribuan",
+            "special price", "spesial", "sale"
+        )
+        if (promoMarkers.any { lower.contains(it) }) return
+
+        // A currency marker and a clear transaction phrase are both required.
         val amount = extractRupiah(text) ?: return
         if (amount <= 0L) return
 
@@ -33,11 +42,12 @@ class TransactionNotificationListener : NotificationListenerService() {
             "refund berhasil"
         )
         val expenseMarkers = listOf(
-            "berhasil mengirimkan", "mengirim dana", "transfer keluar",
+            "berhasil mengirimkan dana", "mengirim dana sebesar", "transfer keluar",
             "transfer berhasil", "pembayaran berhasil", "berhasil membayar",
             "transaksi berhasil", "payment successful", "paid to",
             "purchase successful", "debit rekening", "pendebitan",
-            "pembelian berhasil", "pembayaran sukses"
+            "pembelian berhasil", "pembayaran sukses", "anda membayar",
+            "pembayaran sebesar", "transaksi debit"
         )
         val isIncome = incomeMarkers.any { lower.contains(it) }
         val isExpense = expenseMarkers.any { lower.contains(it) }
