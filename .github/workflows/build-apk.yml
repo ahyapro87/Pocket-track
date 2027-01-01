@@ -31,20 +31,14 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
-      - name: Restore Android project
-        run: |
-          cat PocketTrack-source-1.part PocketTrack-source-2.part PocketTrack-source-3b.part PocketTrack-source-4-fixed.part > /tmp/PocketTrack-source.zip.b64
-          base64 --decode /tmp/PocketTrack-source.zip.b64 > /tmp/PocketTrack-source.zip
-          unzip -o /tmp/PocketTrack-source.zip -d .
-
       - name: Build debug APK
         run: gradle -p PocketTrack :app:assembleDebug --stacktrace
 
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: pockettrack-v0.1.0-build-${{ github.run_number }}
-          name: PocketTrack v0.1.0 (build ${{ github.run_number }})
-          body: "APK debug build otomatis dari GitHub Actions. File APK dapat langsung dipasang di Android."
+          tag_name: pockettrack-v0.2.0-build-${{ github.run_number }}
+          name: PocketTrack v0.2.0 (build ${{ github.run_number }})
+          body: "PocketTrack v0.2.0 dengan deteksi transaksi otomatis melalui akses notifikasi Android. Aktifkan Notification Access untuk PocketTrack setelah instalasi."
           files: PocketTrack/app/build/outputs/apk/debug/app-debug.apk
           make_latest: true
