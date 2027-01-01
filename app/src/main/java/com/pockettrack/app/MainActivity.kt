@@ -55,6 +55,32 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val initialPrefs = getSharedPreferences("pockettrack", MODE_PRIVATE)
+        if (!initialPrefs.contains("balance")) {
+            val saved = JSONArray(initialPrefs.getString("transactions", "[]"))
+            var openingBalance = 0L
+            for (i in 0 until saved.length()) {
+                val item = saved.optJSONObject(i) ?: continue
+                val note = item.optString("note")
+                val idrMatch = Regex("""(?i)IDR\\s*([0-9][0-9.,]*)""").find(note)
+                if (idrMatch != null) {
+                    val raw = idrMatch.groupValues[1]
+                    val dot = raw.lastIndexOf('.')
+                    val comma = raw.lastIndexOf(',')
+                    val decimal = when {
+                        dot >= 0 && comma >= 0 -> if (dot > comma) '.' else ','
+                        dot >= 0 && raw.substring(dot + 1).length == 2 && raw.indexOf('.') == dot -> '.'
+                        comma >= 0 && raw.substring(comma + 1).length == 2 && raw.indexOf(',') == comma -> ','
+                        else -> null
+                    }
+                    val integerPart = if (decimal != null) raw.substringBeforeLast(decimal) else raw
+                    integerPart.filter { it.isDigit() }.toLongOrNull()?.let { item.put("amount", it) }
+                }
+                val amount = item.optLong("amount")
+                openingBalance += if (item.optString("type") == "Pemasukan") amount else -amount
+            }
+            initialPrefs.edit().putString("transactions", saved.toString()).putLong("balance", openingBalance).apply()
+        }
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Accent, background = Color(0xFFF7F7FA), surface = Color.White)) {
                 var refresh by remember { mutableIntStateOf(0) }
