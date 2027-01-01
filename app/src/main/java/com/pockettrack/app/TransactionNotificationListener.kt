@@ -22,37 +22,44 @@ class TransactionNotificationListener : NotificationListenerService() {
         if (text.isBlank()) return
 
         val lower = text.lowercase()
-        // Explicitly discard promotional/marketing notifications, even if they contain a price.
+
+        // Reject marketing content before looking for an amount. Promotional prices
+        // (Rp27, 10RB, 20ribuan, etc.) are not proof that a transaction occurred.
         val promoMarkers = listOf(
-            "promo", "diskon", "discount", "cashback hingga", "gratis",
-            "voucher", "kupon", "flash sale", "limited offer", "harga spesial",
-            "serba", "termurah", "buruan", "yuk,", "cobain", "rb", "ribuan",
-            "special price", "spesial", "sale"
+            "promo", "promosi", "diskon", "discount", "cashback hingga",
+            "voucher", "kupon", "flash sale", "flashsale", "limited offer",
+            "harga spesial", "special price", "spesial", "sale",
+            "termurah", "buruan", "yuk,", "cobain", "dapatkan",
+            "hingga", "serba", "gratis", "barang kedua", "puncak",
+            "token pln setengah harga", "bayar 10rb", "20ribuan"
         )
         if (promoMarkers.any { lower.contains(it) }) return
 
-        // A currency marker and a clear transaction phrase are both required.
+        // Parse currency only after the notification has passed the marketing filter.
         val amount = extractRupiah(text) ?: return
         if (amount <= 0L) return
 
+        // Require explicit transaction language. A currency amount alone must never
+        // turn a general notification, chat, ad, or app update into an expense.
         val incomeMarkers = listOf(
             "you received", "received idr", "dana masuk", "uang masuk",
             "transfer masuk", "menerima transfer", "diterima dari",
             "berhasil menerima", "top up berhasil", "cashback diterima",
-            "refund berhasil"
+            "refund berhasil", "rekening anda dikredit", "kredit masuk"
         )
         val expenseMarkers = listOf(
             "berhasil mengirimkan dana", "mengirim dana sebesar", "transfer keluar",
             "transfer berhasil", "pembayaran berhasil", "berhasil membayar",
-            "transaksi berhasil", "payment successful", "paid to",
-            "purchase successful", "debit rekening", "pendebitan",
-            "pembelian berhasil", "pembayaran sukses", "anda membayar",
-            "pembayaran sebesar", "transaksi debit"
+            "payment successful", "paid to", "purchase successful",
+            "debit rekening", "pendebitan", "pembelian berhasil",
+            "pembayaran sukses", "anda membayar", "transaksi debit",
+            "berhasil melakukan pembayaran", "pembayaran telah berhasil",
+            "pembayaran telah dilakukan", "transaksi pembayaran berhasil"
         )
         val isIncome = incomeMarkers.any { lower.contains(it) }
         val isExpense = expenseMarkers.any { lower.contains(it) }
-        // Do not infer every numeric notification as an expense. Unknown notifications are discarded.
-        if (!isIncome && !isExpense) return
+        // Ambiguous notifications are ignored, never defaulted to expense.
+        if (isIncome == isExpense) return
 
         val type = if (isIncome) "Pemasukan" else "Pengeluaran"
         val category = if (isIncome) "Pemasukan" else detectCategory(lower)
