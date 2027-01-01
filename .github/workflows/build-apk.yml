@@ -31,14 +31,24 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      - name: Restore and prepare Android project
+        run: |
+          base64 -d PocketTrack-v0.2.0.zip.b64 > /tmp/PocketTrack-source.zip
+          mkdir -p build-src
+          unzip -q /tmp/PocketTrack-source.zip -d build-src
+          cp -R PocketTrack/app/. build-src/PocketTrack/app/
+          python3 scripts/patch_main.py build-src/PocketTrack/app/src/main/java/com/pockettrack/app/MainActivity.kt
+          sed -i 's/versionCode = 2/versionCode = 3/' build-src/PocketTrack/app/build.gradle.kts
+          sed -i 's/versionName = "0.2.0"/versionName = "0.3.0"/' build-src/PocketTrack/app/build.gradle.kts
+
       - name: Build debug APK
-        run: gradle -p PocketTrack :app:assembleDebug --stacktrace
+        run: gradle -p build-src/PocketTrack :app:assembleDebug --stacktrace
 
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: pockettrack-v0.2.0-build-${{ github.run_number }}
-          name: PocketTrack v0.2.0 (build ${{ github.run_number }})
-          body: "PocketTrack v0.2.0 dengan deteksi transaksi otomatis melalui akses notifikasi Android. Aktifkan Notification Access untuk PocketTrack setelah instalasi."
-          files: PocketTrack/app/build/outputs/apk/debug/app-debug.apk
+          tag_name: pockettrack-v0.3.0-build-${{ github.run_number }}
+          name: PocketTrack v0.3.0 (build ${{ github.run_number }})
+          body: "PocketTrack v0.3.0: pencatatan notifikasi dan ekspor rekap transaksi ke CSV (Excel/Google Sheets)."
+          files: build-src/PocketTrack/app/build/outputs/apk/debug/app-debug.apk
           make_latest: true
