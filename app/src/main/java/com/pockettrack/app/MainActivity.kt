@@ -37,6 +37,7 @@ private val Palette = listOf(Color(0xFF6750A4), Color(0xFF3D8B83), Color(0xFFE3A
 
 data class Tx(val time: Long, val type: String, val amount: Long, val note: String, val source: String, val category: String)
 
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     private val exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri: Uri? -> uri?.let { exportCsv(it) } }
 
