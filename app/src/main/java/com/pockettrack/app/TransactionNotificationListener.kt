@@ -29,8 +29,8 @@ class TransactionNotificationListener : NotificationListenerService() {
             "promo", "promosi", "diskon", "discount", "cashback hingga",
             "voucher", "kupon", "flash sale", "flashsale", "limited offer",
             "harga spesial", "special price", "spesial", "sale",
-            "termurah", "buruan", "yuk,", "cobain", "dapatkan",
-            "hingga", "serba", "gratis", "barang kedua", "puncak",
+            "termurah", "buruan", "cobain",
+            "serba", "gratis", "barang kedua", "puncak",
             "token pln setengah harga", "bayar 10rb", "20ribuan"
         )
         if (promoMarkers.any { lower.contains(it) }) return
@@ -45,7 +45,9 @@ class TransactionNotificationListener : NotificationListenerService() {
             "you received", "received idr", "dana masuk", "uang masuk",
             "transfer masuk", "menerima transfer", "diterima dari",
             "berhasil menerima", "top up berhasil", "cashback diterima",
-            "refund berhasil", "rekening anda dikredit", "kredit masuk"
+            "refund berhasil", "rekening anda dikredit", "kredit masuk",
+            "saldo sudah masuk ke rekeningmu", "saldo sudah masuk",
+            "saldo masuk ke rekening", "saldo masuk"
         )
         val expenseMarkers = listOf(
             "berhasil mengirimkan dana", "mengirim dana sebesar", "transfer keluar",
