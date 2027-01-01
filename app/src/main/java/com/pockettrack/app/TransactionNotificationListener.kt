@@ -8,18 +8,42 @@ import org.json.JSONObject
 class TransactionNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val pkg = sbn.packageName.lowercase()
-        val supported = listOf("bca", "blu", "saqu", "gopay", "gojek", "shopee", "ovo", "dana", "bank")
-        if (supported.none { pkg.contains(it) }) return
+        // Keep this allowlist narrow. A generic "bank" match also catches unrelated apps.
+        val supportedPackages = listOf(
+            "bca", "blu", "bankjago", "banksaqu", "saqu",
+            "gopay", "gojek", "shopeepay", "ovo", "dana"
+        )
+        if (supportedPackages.none { pkg.contains(it) }) return
 
         val extras = sbn.notification.extras
         val title = extras.getCharSequence("android.title")?.toString().orEmpty()
         val body = extras.getCharSequence("android.text")?.toString().orEmpty()
-        val text = "$title $body"
+        val text = listOf(title, body).filter { it.isNotBlank() }.joinToString(" — ")
+        if (text.isBlank()) return
+
+        val lower = text.lowercase()
+        // A currency marker is mandatory: ordinary promo numbers (10RB, 20RB, 1.1, etc.) are ignored.
         val amount = extractRupiah(text) ?: return
         if (amount <= 0L) return
 
-        val lower = text.lowercase()
-        val isIncome = listOf("diterima", "masuk", "received", "refund", "cashback", "top up berhasil").any { lower.contains(it) }
+        val incomeMarkers = listOf(
+            "you received", "received idr", "dana masuk", "uang masuk",
+            "transfer masuk", "menerima transfer", "diterima dari",
+            "berhasil menerima", "top up berhasil", "cashback diterima",
+            "refund berhasil"
+        )
+        val expenseMarkers = listOf(
+            "berhasil mengirimkan", "mengirim dana", "transfer keluar",
+            "transfer berhasil", "pembayaran berhasil", "berhasil membayar",
+            "transaksi berhasil", "payment successful", "paid to",
+            "purchase successful", "debit rekening", "pendebitan",
+            "pembelian berhasil", "pembayaran sukses"
+        )
+        val isIncome = incomeMarkers.any { lower.contains(it) }
+        val isExpense = expenseMarkers.any { lower.contains(it) }
+        // Do not infer every numeric notification as an expense. Unknown notifications are discarded.
+        if (!isIncome && !isExpense) return
+
         val type = if (isIncome) "Pemasukan" else "Pengeluaran"
         val category = if (isIncome) "Pemasukan" else detectCategory(lower)
         val prefs = getSharedPreferences("pockettrack", MODE_PRIVATE)
@@ -42,15 +66,14 @@ class TransactionNotificationListener : NotificationListenerService() {
     }
 
     private fun extractRupiah(text: String): Long? {
-        val regex = Regex("""(?i)(?:rp\.?\s*)?([0-9][0-9.,]*)""")
-        val raw = regex.find(text)?.groupValues?.getOrNull(1) ?: return null
-        val lastDot = raw.lastIndexOf('.')
-        val lastComma = raw.lastIndexOf(',')
-        val hasBoth = lastDot >= 0 && lastComma >= 0
+        val match = Regex("""(?i)(?:\bIDR\s*|\bRp\.?\s*)([0-9][0-9.,]*)""").find(text) ?: return null
+        val raw = match.groupValues[1]
+        val dot = raw.lastIndexOf('.')
+        val comma = raw.lastIndexOf(',')
         val decimalSeparator = when {
-            hasBoth -> if (lastDot > lastComma) '.' else ','
-            lastDot >= 0 && raw.substring(lastDot + 1).length == 2 && raw.indexOf('.') == lastDot -> '.'
-            lastComma >= 0 && raw.substring(lastComma + 1).length == 2 && raw.indexOf(',') == lastComma -> ','
+            dot >= 0 && comma >= 0 -> if (dot > comma) '.' else ','
+            dot >= 0 && raw.substring(dot + 1).length == 2 && raw.indexOf('.') == dot -> '.'
+            comma >= 0 && raw.substring(comma + 1).length == 2 && raw.indexOf(',') == comma -> ','
             else -> null
         }
         val integerPart = if (decimalSeparator != null) raw.substringBeforeLast(decimalSeparator) else raw
@@ -59,7 +82,7 @@ class TransactionNotificationListener : NotificationListenerService() {
 
     private fun detectCategory(text: String): String = when {
         listOf("gofood", "grabfood", "shopeefood", "resto", "restaurant", "makan", "coffee", "kopi", "food").any { it in text } -> "Makanan"
-        listOf("bensin", "pertamina", "transport", "angkot", "taksi", "taxi", "parkir", "tol", "bus", "kereta", "grab", "gojek").any { it in text } -> "Transportasi"
+        listOf("bensin", "pertamina", "transport", "angkot", "taksi", "taxi", "parkir", "tol", "bus", "kereta", "grab", "gojek", "gocar", "goride").any { it in text } -> "Transportasi"
         listOf("shopee", "tokopedia", "lazada", "belanja", "marketplace").any { it in text } -> "Belanja"
         listOf("listrik", "pln", "pulsa", "internet", "wifi", "tagihan", "pdam").any { it in text } -> "Tagihan"
         listOf("apotek", "rumah sakit", "klinik", "obat", "health").any { it in text } -> "Kesehatan"
