@@ -31,7 +31,8 @@ jobs:
 
       - name: Restore Android project
         run: |
-          base64 --decode PocketTrack-source.zip.b64 > /tmp/PocketTrack-source.zip
+          cat PocketTrack-source-*.part > /tmp/PocketTrack-source.zip.b64
+          base64 --decode /tmp/PocketTrack-source.zip.b64 > /tmp/PocketTrack-source.zip
           unzip -o /tmp/PocketTrack-source.zip -d .
 
       - name: Build debug APK
