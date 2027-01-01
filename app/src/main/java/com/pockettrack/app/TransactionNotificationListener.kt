@@ -20,9 +20,19 @@ class TransactionNotificationListener : NotificationListenerService() {
         if (supportedPackages.none { pkg.contains(it) }) return
 
         val extras = sbn.notification.extras
+        // Bank apps often put the transaction details in BIG_TEXT or TEXT_LINES,
+        // not in android.text. Read every standard notification text field.
         val title = extras.getCharSequence("android.title")?.toString().orEmpty()
         val body = extras.getCharSequence("android.text")?.toString().orEmpty()
-        val text = listOf(title, body).filter { it.isNotBlank() }.joinToString(" — ")
+        val bigText = extras.getCharSequence("android.bigText")?.toString().orEmpty()
+        val subText = extras.getCharSequence("android.subText")?.toString().orEmpty()
+        val infoText = extras.getCharSequence("android.infoText")?.toString().orEmpty()
+        val lines = extras.getCharSequenceArray("android.textLines")
+            ?.mapNotNull { it?.toString() }.orEmpty()
+        val text = (listOf(title, body, bigText, subText, infoText) + lines)
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString(" — ")
         if (text.isBlank()) return
 
         val lower = text.lowercase(Locale.ROOT)
@@ -49,8 +59,12 @@ class TransactionNotificationListener : NotificationListenerService() {
             "berhasil transfer", "anda membayar", "kamu membayar"
         )
 
-        val isIncome = incomeMarkers.any { lower.contains(it) }
-        val isExpense = expenseMarkers.any { lower.contains(it) }
+        // Many Indonesian bank alerts use only the standalone words DEBIT/KREDIT.
+        // Match them as whole words so unrelated words are not accidentally classified.
+        val isIncome = incomeMarkers.any { lower.contains(it) } ||
+            Regex("""\\b(kredit|credit)\\b""").containsMatchIn(lower)
+        val isExpense = expenseMarkers.any { lower.contains(it) } ||
+            Regex("""\\b(debit)\\b""").containsMatchIn(lower)
 
         // If both directions appear, or neither appears, do not guess.
         if (isIncome == isExpense) return
