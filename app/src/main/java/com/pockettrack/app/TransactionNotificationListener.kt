@@ -62,9 +62,9 @@ class TransactionNotificationListener : NotificationListenerService() {
         // Many Indonesian bank alerts use only the standalone words DEBIT/KREDIT.
         // Match them as whole words so unrelated words are not accidentally classified.
         val isIncome = incomeMarkers.any { lower.contains(it) } ||
-            Regex("""\\b(kredit|credit)\\b""").containsMatchIn(lower)
+            Regex("""\b(kredit|credit)\b""").containsMatchIn(lower)
         val isExpense = expenseMarkers.any { lower.contains(it) } ||
-            Regex("""\\b(debit)\\b""").containsMatchIn(lower)
+            Regex("""\b(debit)\b""").containsMatchIn(lower)
 
         // If both directions appear, or neither appears, do not guess.
         if (isIncome == isExpense) return
@@ -103,7 +103,7 @@ class TransactionNotificationListener : NotificationListenerService() {
      * IDR 1,000,000.00 -> 1000000
      */
     private fun extractRupiah(text: String): Long? {
-        val match = Regex("""(?i)(?:\\bIDR\\s*|\\bRp\\.?\\s*)([0-9][0-9.,]*)""").find(text) ?: return null
+        val match = Regex("""(?i)(?:\bIDR\s*|\bRp\.?\s*)([0-9][0-9.,]*)""").find(text) ?: return null
         val raw = match.groupValues[1]
         val dot = raw.lastIndexOf('.')
         val comma = raw.lastIndexOf(',')
