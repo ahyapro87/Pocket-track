@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
             for (i in 0 until saved.length()) {
                 val item = saved.optJSONObject(i) ?: continue
                 val note = item.optString("note")
-                val idrMatch = Regex("""(?i)IDR\\s*([0-9][0-9.,]*)""").find(note)
+                val idrMatch = Regex("""(?i)IDR\s*([0-9][0-9.,]*)""").find(note)
                 if (idrMatch != null) {
                     val raw = idrMatch.groupValues[1]
                     val dot = raw.lastIndexOf('.')
