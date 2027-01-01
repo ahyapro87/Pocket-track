@@ -15,6 +15,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocalHospital
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,9 +116,16 @@ class MainActivity : ComponentActivity() {
                 val money: (Long) -> String = { "Rp " + "%,d".format(Locale.US, it).replace(',', '.') }
 
                 Scaffold(bottomBar = {
-                    NavigationBar {
+                    NavigationBar(containerColor = Color.White, tonalElevation = 4.dp) {
+                        val navIcons = listOf(Icons.Outlined.Home, Icons.Outlined.ReceiptLong, Icons.Outlined.Settings)
                         listOf("Beranda", "Transaksi", "Pengaturan").forEachIndexed { index, label ->
-                            NavigationBarItem(selected = tab == index, onClick = { tab = index }, icon = { Text(listOf("⌂", "↕", "⚙")[index]) }, label = { Text(label) })
+                            NavigationBarItem(
+                                selected = tab == index,
+                                onClick = { tab = index },
+                                icon = { Icon(navIcons[index], contentDescription = label) },
+                                label = { Text(label) },
+                                alwaysShowLabel = true
+                            )
                         }
                     }
                 }) { padding ->
@@ -248,7 +267,24 @@ private fun TransactionRow(tx: Tx, money: (Long) -> String) {
     ListItem(
         headlineContent = { Text("${money(tx.amount)} · ${tx.type}", fontWeight = FontWeight.SemiBold) },
         supportingContent = { Text("${tx.category}  •  ${tx.note}\n${SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id")).format(Date(tx.time))}", maxLines = 3) },
-        leadingContent = { Box(Modifier.size(38.dp).background(if (tx.type == "Pemasukan") Color(0xFFE0F2ED) else Color(0xFFFBE8EB), CircleShape), contentAlignment = Alignment.Center) { Text(if (tx.type == "Pemasukan") "+" else "−", color = if (tx.type == "Pemasukan") Color(0xFF287B67) else Color(0xFFB84D62), fontWeight = FontWeight.Bold) } }
+        leadingContent = {
+            val tint = if (tx.type == "Pemasukan") Color(0xFF287B67) else Color(0xFFB84D62)
+            val bg = if (tx.type == "Pemasukan") Color(0xFFE5F3EF) else Color(0xFFFBECEF)
+            val categoryIcon = when (tx.category) {
+                "Makanan" -> Icons.Outlined.Restaurant
+                "Transportasi" -> Icons.Outlined.DirectionsCar
+                "Belanja" -> Icons.Outlined.ShoppingBag
+                "Tagihan" -> Icons.Outlined.ReceiptLong
+                "Kesehatan" -> Icons.Outlined.LocalHospital
+                "Hiburan" -> Icons.Outlined.Movie
+                "Transfer" -> Icons.Outlined.SwapHoriz
+                "Pemasukan" -> Icons.Outlined.AccountBalanceWallet
+                else -> Icons.Outlined.Category
+            }
+            Box(Modifier.size(42.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(categoryIcon, contentDescription = tx.category, tint = tint, modifier = Modifier.size(21.dp))
+            }
+        }
     )
     HorizontalDivider(color = Color(0xFFE9E9EE))
 }
